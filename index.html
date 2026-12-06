@@ -461,6 +461,85 @@ button.sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
   border-radius: 9px; margin-top: 8px; font-size: 12.5px; flex-wrap: wrap;
 }
 
+/* Task-mode Post-Image Mapping Selection & Restructure Workbench */
+.remap-card {
+  margin-top: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.remap-card.flash {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(29, 99, 76, 0.14);
+}
+.remap-tools {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.remap-search {
+  flex: 1 1 180px; min-width: 140px; max-width: 260px;
+  border: 1px solid var(--line-2); border-radius: 8px; padding: 5px 10px;
+  font-size: 12.5px; background: var(--subtle);
+}
+.remap-search:focus { outline: none; border-color: var(--accent); background: #fff; }
+.remap-list {
+  display: flex; flex-direction: column; gap: 7px;
+  max-height: 360px; overflow-y: auto; padding-right: 3px;
+}
+.remap-item {
+  border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px;
+  background: var(--surface); transition: border-color 0.15s, background 0.15s;
+}
+.remap-item.selected { background: #f6fbf8; border-color: #cde2d7; }
+.remap-item.edited { background: #edf7f2; border-color: #8dc2a9; }
+.remap-item-main {
+  display: grid; grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px; align-items: start;
+}
+.remap-item-main input[type="checkbox"] {
+  accent-color: var(--accent); width: 15px; height: 15px; margin: 3px 0 0; cursor: pointer;
+}
+.remap-user {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  font-size: 12px; color: var(--ink-2); line-height: 1.5;
+}
+.remap-dir {
+  font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px;
+  background: #f0f3f1; color: var(--muted);
+}
+.remap-dir.design { background: var(--accent-soft); color: var(--accent); }
+.remap-arrow { color: var(--muted); font-weight: 700; font-size: 11px; }
+.remap-val { font-size: 12.5px; color: var(--ink); font-weight: 500; margin-top: 4px; line-height: 1.52; }
+.remap-note { font-size: 11.5px; color: var(--accent); margin-top: 3px; }
+.remap-editor {
+  margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line-2);
+  display: flex; flex-direction: column; gap: 9px;
+}
+.remap-ed-label { display: block; font-size: 11.5px; font-weight: 650; color: var(--ink-2); margin-bottom: 5px; }
+.need-pick-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.need-pick {
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+  border: 1px solid var(--line-2); border-radius: 99px; padding: 3px 9px;
+  font-size: 11.5px; background: var(--surface); color: var(--ink-2); user-select: none;
+}
+.need-pick input { accent-color: var(--accent); margin: 0; }
+.need-pick.checked { background: var(--accent-soft); border-color: #9dc8b4; color: var(--accent); font-weight: 600; }
+.remap-editor textarea, .remap-editor input[type="text"] {
+  width: 100%; border: 1px solid var(--line-2); border-radius: 7px;
+  padding: 7px 9px; font-size: 12.5px; background: #fff; line-height: 1.55;
+}
+.remap-editor textarea:focus, .remap-editor input[type="text"]:focus { outline: none; border-color: var(--accent); }
+.remap-ed-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.remap-foot {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line);
+}
+.remap-foot-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 240px; }
+.remap-title-input {
+  border: 1px solid var(--line-2); border-radius: 7px; padding: 5px 9px;
+  font-size: 12.5px; background: var(--subtle); min-width: 160px; flex: 1 1 160px; max-width: 240px;
+}
+.remap-title-input:focus { outline: none; border-color: var(--accent); background: #fff; }
+.remap-foot-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
 /* Container queries so dragging the splitters smoothly reflows center content */
 @container stage (max-width: 680px) {
   .persona-grid, .review-layout { grid-template-columns: 1fr; }
@@ -472,6 +551,7 @@ button.sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
 @container stage (max-width: 460px) {
   .needs-grid, .conflict-row { grid-template-columns: 1fr; }
   .conflict-vs { display: none; }
+  .remap-item-main { grid-template-columns: 18px minmax(0, 1fr); }
 }
 
 /* Right Assistant Panel — Generous Balanced Width */
@@ -845,12 +925,22 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
   function describeBranch(relations, baseRelations) {
     const edits = relations.filter(r => {
       const base = baseRelations.find(x => x.id === r.id);
-      return !base || r.value !== base.value || !!r.note;
+      return !base || r.value !== base.value || JSON.stringify(r.need_ids) !== JSON.stringify(base.need_ids) || !!r.note;
     });
+    const dropped = Math.max(0, baseRelations.length - relations.length);
     if (edits.length) {
-      const head = edits.map(r => `${r.part}·${r.attribute} → ${r.value}`).join('；');
-      const rest = Math.max(0, relations.length - edits.length);
-      return `调整：${head}${rest ? `（其余保留 ${rest} 项配置）` : ''}`;
+      const head = edits.map(r => {
+        const base = baseRelations.find(x => x.id === r.id);
+        const needChanged = base && JSON.stringify(r.need_ids) !== JSON.stringify(base.need_ids);
+        return `${r.part}·${r.attribute} → ${r.value}${needChanged && r.need_text ? `（映射需求：${r.need_text}）` : ''}`;
+      }).join('；');
+      const tail = dropped
+        ? `（共保留 ${relations.length}/${baseRelations.length} 组映射）`
+        : (relations.length > edits.length ? `（其余保留 ${relations.length - edits.length} 项配置）` : '');
+      return `调整：${head}${tail}`;
+    }
+    if (dropped) {
+      return `筛选保留 ${relations.length} / ${baseRelations.length} 组映射关系：` + relations.map(r => `${r.part}·${r.attribute}`).join('、');
     }
     return `已选 ${relations.length} 项配置：` + relations.map(r => `${r.part} · ${r.value}`).join('；');
   }
@@ -923,10 +1013,16 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
     const sourceRelations = parentBranch ? parentBranch.relations : baseRelations;
     const ids = selectedIds && selectedIds.length ? selectedIds : sourceRelations.map(r => r.id);
 
+    const needsMap = new Map(t.needs.map((n, i) => ['need-' + i, n.subject || n.text || '']));
     const relations = ids.map(sid => {
       const orig = sourceRelations.find(x => x.id === sid) || baseRelations.find(x => x.id === sid);
       const patch = editsMap[sid] || {};
-      return { ...structuredClone(orig), ...patch };
+      const merged = { ...structuredClone(orig), ...patch };
+      if (Array.isArray(patch.need_ids)) {
+        merged.need_ids = patch.need_ids.slice();
+        merged.need_text = patch.need_ids.map(nid => needsMap.get(nid)).filter(Boolean).join('、') || orig.need_text || '';
+      }
+      return merged;
     });
 
     const id = 'version-' + (t.branches.length + 1);
@@ -1507,6 +1603,201 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
     </div>`;
   }
 
+  // ---------- Task-mode Post-Image Mapping Selection & Restructure ----------
+  function getTaskRemapDraft(t) {
+    const parentId = t.activeImageId || 'base';
+    if (!t.remapDraft || t.remapDraft.parentId !== parentId) {
+      const baseRelations = buildBaseRelations(t);
+      const parentBranch = parentId === 'base' ? null : t.branches.find(b => b.id === parentId);
+      const sourceRelations = parentBranch ? parentBranch.relations : baseRelations;
+      t.remapDraft = {
+        parentId,
+        selected: new Set(sourceRelations.map(r => r.id)),
+        edits: {},
+        query: '',
+        group: 'all',
+        editingId: null,
+        title: ''
+      };
+    }
+    return t.remapDraft;
+  }
+
+  function getRemapPool(t, draft) {
+    const baseRelations = buildBaseRelations(t);
+    const parentBranch = draft.parentId === 'base' ? null : t.branches.find(b => b.id === draft.parentId);
+    const map = new Map(baseRelations.map((r, i) => [r.id, { ...r, group: t.baseAllocations[i]?.group || '其他' }]));
+    if (parentBranch) {
+      for (const r of parentBranch.relations) {
+        const prev = map.get(r.id);
+        map.set(r.id, { ...prev, ...structuredClone(r), group: prev?.group || '其他' });
+      }
+    }
+    return [...map.values()];
+  }
+
+  function renderRemapListHtml(t, draft) {
+    const pool = getRemapPool(t, draft);
+    const q = (draft.query || '').trim().toLowerCase();
+    const needsMap = new Map(t.needs.map((n, i) => ['need-' + i, n.subject || n.text || '']));
+    const visible = pool.filter(r => {
+      if (draft.group !== 'all' && r.group !== draft.group) return false;
+      if (!q) return true;
+      const ed = draft.edits[r.id];
+      const hay = `${r.part} ${r.attribute} ${ed?.value || r.value} ${r.need_text} ${ed?.note || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!visible.length) {
+      return '<div class="card-sub" style="padding:16px;text-align:center">没有匹配的映射关系，可清空筛选条件查看全部 19 组。</div>';
+    }
+
+    return visible.map(r => {
+      const ed = draft.edits[r.id];
+      const checked = draft.selected.has(r.id);
+      const isEditing = draft.editingId === r.id;
+      const curNeedIds = ed?.need_ids || r.need_ids || [];
+      const curNeedText = curNeedIds.map(nid => needsMap.get(nid)).filter(Boolean).join(' · ') || r.need_text || '未指定需求';
+      const curVal = ed?.value || r.value;
+      return `<div class="remap-item ${checked ? 'selected' : ''} ${ed ? 'edited' : ''}" data-remap-row="${esc(r.id)}">
+        <div class="remap-item-main">
+          <input type="checkbox" data-remap-toggle="${esc(r.id)}" aria-label="选择 ${esc(r.part + ' ' + r.attribute)}" ${checked ? 'checked' : ''}>
+          <div>
+            <div class="remap-user">
+              <span class="remap-dir">用户域</span>
+              <span>${esc(curNeedText)}</span>
+              <span class="remap-arrow">→</span>
+              <span class="remap-dir design">设计域</span>
+              <strong>${esc(r.part)} · ${esc(r.attribute)}</strong>
+              ${ed ? '<span class="tag dark">已重构</span>' : ''}
+            </div>
+            <div class="remap-val">${esc(curVal)}</div>
+            ${ed?.note ? `<div class="remap-note">调整理由：${esc(ed.note)}</div>` : ''}
+          </div>
+          <button type="button" class="sm ${isEditing ? 'ghost' : ''}" data-remap-edit="${esc(r.id)}">${isEditing ? '收起' : '重构关系'}</button>
+        </div>
+        ${isEditing ? `<div class="remap-editor" data-editor-for="${esc(r.id)}">
+          <div>
+            <span class="remap-ed-label">1. 重构对应的用户域需求（点击切换映射关系）</span>
+            <div class="need-pick-grid">
+              ${t.needs.map((n, ni) => {
+                const nid = 'need-' + ni;
+                const on = curNeedIds.includes(nid);
+                return `<label class="need-pick ${on ? 'checked' : ''}">
+                  <input type="checkbox" value="${nid}" ${on ? 'checked' : ''}>
+                  <span>${esc(n.subject)}</span>
+                </label>`;
+              }).join('')}
+            </div>
+          </div>
+          <div>
+            <span class="remap-ed-label">2. 修改设计域配置</span>
+            <textarea id="remap-val-input" rows="2">${esc(curVal)}</textarea>
+          </div>
+          <div>
+            <span class="remap-ed-label">3. 重构理由（选填）</span>
+            <input type="text" id="remap-note-input" value="${esc(ed?.note || '')}" placeholder="说明为什么要调整或重构这组映射…">
+          </div>
+          ${r.quotes?.[0] ? `<div class="spec-quote">关联用户原话：“${esc(r.quotes[0])}”</div>` : ''}
+          <div class="remap-ed-actions">
+            <button type="button" class="primary sm" data-remap-apply="${esc(r.id)}">应用到待生图组合</button>
+            ${ed ? `<button type="button" class="sm" data-remap-reset-one="${esc(r.id)}">还原此项</button>` : ''}
+            <button type="button" class="sm" data-remap-cancel-edit="1">取消</button>
+          </div>
+        </div>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function getRemapSummaryText(t, draft) {
+    const total = t.baseAllocations.length;
+    const sel = draft.selected.size;
+    const editCount = Object.keys(draft.edits).filter(id => draft.selected.has(id)).length;
+    return `已选 ${sel} / ${total} 组映射${editCount ? ` · 重构 ${editCount} 组` : ''}`;
+  }
+
+  function renderRemapCard(t, curImgId, curLabel) {
+    const draft = getTaskRemapDraft(t);
+    const groups = ['all', '表壳表圈', '屏幕表盘', '表带表扣', '按键续航'];
+    const defaultTitle = `基于「${curLabel.replace(/（.*?）/g, '')}」重构版 ${t.branches.length + 1}`;
+    return `<div class="card remap-card" id="task-remap-card">
+      <div class="card-head" style="margin-bottom:8px">
+        <div>
+          <h2>基于当前图 · 筛选与重构映射关系再出图</h2>
+          <p class="card-sub">当前基线：<strong>${esc(curLabel)}</strong> · 勾选增删或重构「用户域 → 设计域」映射，生成的新版本实时同步至画布</p>
+        </div>
+        <span class="tag" id="remap-summary">${esc(getRemapSummaryText(t, draft))}</span>
+      </div>
+
+      <div class="remap-tools">
+        <input type="search" id="remap-search" class="remap-search" value="${esc(draft.query)}" placeholder="搜索需求、部件或配置…" aria-label="搜索映射关系">
+        <div class="pills">
+          ${groups.map(g => `<button type="button" class="pill ${draft.group === g ? 'active' : ''}" data-remap-group="${g}">${g === 'all' ? '全部 (19)' : g}</button>`).join('')}
+        </div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="sm" data-act="remap-all">全选</button>
+          <button type="button" class="sm" data-act="remap-clear">清空</button>
+          <button type="button" class="sm" data-act="remap-reset">还原当前图</button>
+        </div>
+      </div>
+
+      <div class="remap-list" id="remap-list-host">${renderRemapListHtml(t, draft)}</div>
+
+      <div class="remap-foot">
+        <div class="remap-foot-left">
+          <input type="text" id="remap-title-input" class="remap-title-input" value="${esc(draft.title)}" placeholder="${esc(defaultTitle)}" maxlength="32" aria-label="新版本名称">
+        </div>
+        <div class="remap-foot-actions">
+          <button type="button" class="sm" data-act="remap-save-only" ${!draft.selected.size ? 'disabled' : ''}>仅保存方案分支</button>
+          <button type="button" class="primary sm" data-act="remap-generate" ${!draft.selected.size ? 'disabled' : ''}>按所选映射生成新图</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function refreshRemapViewOnly() {
+    const draft = getTaskRemapDraft(active);
+    const listEl = $('#remap-list-host');
+    if (listEl) listEl.innerHTML = renderRemapListHtml(active, draft);
+    const sumEl = $('#remap-summary');
+    if (sumEl) sumEl.textContent = getRemapSummaryText(active, draft);
+    const dis = !draft.selected.size;
+    const b1 = $('[data-act="remap-save-only"]');
+    const b2 = $('[data-act="remap-generate"]');
+    if (b1) b1.disabled = dis;
+    if (b2) b2.disabled = dis;
+  }
+
+  function commitTaskRemap(renderNow) {
+    const draft = getTaskRemapDraft(active);
+    if (!draft.selected.size) return;
+    const curBranch = draft.parentId === 'base' ? null : active.branches.find(b => b.id === draft.parentId);
+    const curLabel = curBranch ? curBranch.title : '初版图';
+    const title = (draft.title || '').trim() || `映射重构版 ${active.branches.length + 1}`;
+    const selectedIds = [...draft.selected];
+    const editsMap = Object.fromEntries(Object.entries(draft.edits).filter(([id]) => draft.selected.has(id)));
+    const editCount = Object.keys(editsMap).length;
+
+    const b = createSyncedBranch(active, {
+      parentId: draft.parentId,
+      title,
+      selectedIds,
+      editsMap,
+      renderNow
+    });
+    active.remapDraft = null;
+    active.chat.messages.push({
+      role: 'assistant',
+      text: renderNow
+        ? `已基于「${curLabel}」按所选 ${selectedIds.length} 组映射${editCount ? `（重构 ${editCount} 组）` : ''}生成新版本「${b.title}」并出图，已同步到画布。`
+        : `已基于「${curLabel}」保存方案分支「${b.title}」（含 ${selectedIds.length} 组映射），可在下方或画布随时生成图像。`
+    });
+    renderAll();
+    if (renderNow) {
+      $('#stage-body')?.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
   function renderStep3() {
     if (active.stage < 3) {
       return `<div class="container"><div class="card" style="text-align:center;padding:56px 20px">
@@ -1578,6 +1869,7 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
           </div>
 
           <div class="img-foot">
+            <button type="button" class="sm ghost" data-act="focus-remap">重构映射再生图</button>
             <a class="download-link" download="${esc(active.title)}-${esc(curBranch ? curBranch.title : '初版图')}.webp" href="${src}">下载图片</a>
             <button type="button" class="sm" data-act="show-prompt">生图描述词</button>
             <button type="button" class="sm" data-act="feedback">写看图反馈</button>
@@ -1623,6 +1915,8 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
           <p class="review-note">注：初版图为毕设中 Qwen Image 2.0 Pro 生成结果；各修改版本在任务模式与画布模式间实时共用同一份分支数据。</p>
         </div>
       </div>
+
+      ${renderRemapCard(active, curImgId, curBranch ? curBranch.title : '初版图（指针）')}
 
       ${pendingBranches.length ? `<div class="card branch-summary-box">
         <div class="card-head" style="margin-bottom:4px">
@@ -1910,9 +2204,65 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
     const selImg = e.target.closest('[data-select-img]');
     if (selImg) {
       active.activeImageId = selImg.dataset.selectImg;
+      active.remapDraft = null;
       activePin = 1;
       recomputeTaskFromBranches(active);
       renderAll();
+      return;
+    }
+
+    const rmGroup = e.target.closest('[data-remap-group]');
+    if (rmGroup) {
+      const draft = getTaskRemapDraft(active);
+      draft.group = rmGroup.dataset.remapGroup;
+      renderStudio();
+      return;
+    }
+
+    const rmEdit = e.target.closest('[data-remap-edit]');
+    if (rmEdit) {
+      const draft = getTaskRemapDraft(active);
+      const rid = rmEdit.dataset.remapEdit;
+      draft.editingId = draft.editingId === rid ? null : rid;
+      refreshRemapViewOnly();
+      return;
+    }
+
+    const rmCancel = e.target.closest('[data-remap-cancel-edit]');
+    if (rmCancel) {
+      const draft = getTaskRemapDraft(active);
+      draft.editingId = null;
+      refreshRemapViewOnly();
+      return;
+    }
+
+    const rmResetOne = e.target.closest('[data-remap-reset-one]');
+    if (rmResetOne) {
+      const draft = getTaskRemapDraft(active);
+      delete draft.edits[rmResetOne.dataset.remapResetOne];
+      draft.editingId = null;
+      refreshRemapViewOnly();
+      return;
+    }
+
+    const rmApply = e.target.closest('[data-remap-apply]');
+    if (rmApply) {
+      const rid = rmApply.dataset.remapApply;
+      const draft = getTaskRemapDraft(active);
+      const editor = $(`.remap-editor[data-editor-for="${rid}"]`);
+      const val = editor?.querySelector('#remap-val-input')?.value?.trim();
+      if (!val) return;
+      const note = editor?.querySelector('#remap-note-input')?.value?.trim() || '';
+      const needIds = [...(editor?.querySelectorAll('.need-pick input:checked') || [])].map(i => i.value);
+      const poolRow = getRemapPool(active, draft).find(x => x.id === rid);
+      draft.edits[rid] = {
+        value: val,
+        need_ids: needIds.length ? needIds : (poolRow?.need_ids || ['need-0']),
+        note
+      };
+      draft.selected.add(rid);
+      draft.editingId = null;
+      refreshRemapViewOnly();
       return;
     }
 
@@ -1998,6 +2348,41 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
       if (act === 'advance') { advanceTask(); return; }
       if (act === 'fix-dial') { fixDialNow(); return; }
       if (act === 'gen-dark') { generateDarkNow(); return; }
+      if (act === 'focus-remap') {
+        const el = $('#task-remap-card');
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          el.classList.add('flash');
+          setTimeout(() => el.classList.remove('flash'), 1200);
+        }
+        return;
+      }
+      if (act === 'remap-all') {
+        const draft = getTaskRemapDraft(active);
+        for (const r of getRemapPool(active, draft)) {
+          if (draft.group === 'all' || r.group === draft.group) draft.selected.add(r.id);
+        }
+        refreshRemapViewOnly();
+        return;
+      }
+      if (act === 'remap-clear') {
+        const draft = getTaskRemapDraft(active);
+        if (draft.group === 'all') draft.selected.clear();
+        else {
+          for (const r of getRemapPool(active, draft)) {
+            if (r.group === draft.group) draft.selected.delete(r.id);
+          }
+        }
+        refreshRemapViewOnly();
+        return;
+      }
+      if (act === 'remap-reset') {
+        active.remapDraft = null;
+        renderStudio();
+        return;
+      }
+      if (act === 'remap-save-only') { commitTaskRemap(false); return; }
+      if (act === 'remap-generate') { commitTaskRemap(true); return; }
       if (act === 'ask-why-dial') {
         if (innerWidth <= 960) document.body.classList.add('chat-open');
         handleQuestion('为什么不用指针？');
@@ -2051,6 +2436,43 @@ dialog::backdrop { background: rgba(18, 30, 25, 0.42); }
       const idx = +tog.dataset.toggleSpec;
       openSpecIdx = openSpecIdx === idx ? -1 : idx;
       renderStudio();
+    }
+  });
+
+  // Delegated change & input listeners for Task-mode mapping workbench
+  document.addEventListener('change', e => {
+    const tog = e.target.closest('[data-remap-toggle]');
+    if (tog) {
+      const draft = getTaskRemapDraft(active);
+      const rid = tog.dataset.remapToggle;
+      if (tog.checked) draft.selected.add(rid);
+      else draft.selected.delete(rid);
+      tog.closest('.remap-item')?.classList.toggle('selected', tog.checked);
+      const sumEl = $('#remap-summary');
+      if (sumEl) sumEl.textContent = getRemapSummaryText(active, draft);
+      const dis = !draft.selected.size;
+      const b1 = $('[data-act="remap-save-only"]');
+      const b2 = $('[data-act="remap-generate"]');
+      if (b1) b1.disabled = dis;
+      if (b2) b2.disabled = dis;
+      return;
+    }
+    const needChk = e.target.closest('.need-pick input');
+    if (needChk) {
+      needChk.closest('.need-pick')?.classList.toggle('checked', needChk.checked);
+    }
+  });
+
+  document.addEventListener('input', e => {
+    if (e.target.id === 'remap-search') {
+      const draft = getTaskRemapDraft(active);
+      draft.query = e.target.value;
+      refreshRemapViewOnly();
+      return;
+    }
+    if (e.target.id === 'remap-title-input') {
+      const draft = getTaskRemapDraft(active);
+      draft.title = e.target.value;
     }
   });
 
